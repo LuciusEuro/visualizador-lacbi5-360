@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lacbi 5 - 10 cápsulas</title>
+    <style>
+        body { margin: 0; background: #f0f0f0; display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; font-family: Arial, sans-serif; }
+        #viewer { width: 800px; height: 800px; position: relative; cursor: grab; user-select: none; }
+        #viewer:active { cursor: grabbing; }
+        #viewer img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+        #downloadBtn { margin-top: 20px; padding: 12px 24px; background: #0078d4; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; }
+        #downloadBtn:hover { background: #106ebe; }
+    </style>
+</head>
+<body>
+    <div id="viewer"></div>
+    <div style="text-align: center; margin-bottom: 25px;">
+  <strong style="font-size: 20px; color: #0078d4;">Gire o pack clicando e arrastando com o mouse.</strong><br>
+  <span style="font-size: 16px;">Quando estiver satisfeito com o ângulo, use o botão abaixo para baixar a imagem em alta definição.</span>
+</div>
+
+    <button id="downloadBtn">Download imagem atual (alta resolução)</button>
+
+    <script>
+        const viewer = document.getElementById('viewer');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const framesX = 16; // eixo X (horizontal)
+        const framesY = 9;  // eixo Y (vertical)
+        let currentX = 0;   // começa na frente (01)
+        let currentY = 4;   // neutro (meio de 1 a 9, índice 0-based = 4)
+        let isDragging = false;
+        let startX = 1;
+        let startY = 1;
+
+        // Sensibilidades
+        const sensX = 30; // pixels para mudar 1 frame no X (mais sensível)
+        const sensY = 90; // pixels para mudar 1 frame no Y (mais resistente)
+
+        function showFrame() {
+            viewer.innerHTML = '';
+            const img = new Image();
+            img.src = `pack_${String(currentX + 1).padStart(2, '0')}_${String(currentY + 1).padStart(2, '0')}.png`;
+            img.alt = 'Lacbi 5 - 10 cápsulas';
+            viewer.appendChild(img);
+        }
+        showFrame();
+
+        viewer.addEventListener('dragstart', e => e.preventDefault());
+
+// Declare essas duas variáveis no topo do <script>, junto com as outras
+let startCurrentX = 0;
+let startCurrentY = 0;
+
+// Agora o mousedown salva o ângulo atual
+viewer.addEventListener('mousedown', e => {
+    if (e.button === 0) {
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        startCurrentX = currentX;   // ← salva o ângulo X atual
+        startCurrentY = currentY;   // ← salva o ângulo Y atual
+        e.preventDefault();
+    }
+});
+
+// mousemove agora soma ao valor inicial
+viewer.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    const deltaX = e.clientX - startX;
+    const deltaY = e.clientY - startY;
+
+    currentX = startCurrentX + Math.round(-deltaX / sensX);
+    currentX = (currentX % framesX + framesX) % framesX;  // mantém positivo
+
+    currentY = startCurrentY + Math.round(-deltaY / sensY);
+    currentY = (currentY % framesY + framesY) % framesY;
+
+    showFrame();
+});
+
+        viewer.addEventListener('mouseup', () => {
+            isDragging = false;
+            // Snap ao soltar (frame mais próximo)
+            currentX = Math.round(currentX) % framesX;
+            if (currentX < 0) currentX += framesX;
+
+            currentY = Math.round(currentY) % framesY;
+            if (currentY < 0) currentY += framesY;
+
+            showFrame();
+        });
+
+        viewer.addEventListener('mouseleave', () => isDragging = false);
+
+ viewer.addEventListener('touchstart', e => {
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    startCurrentX = currentX;   // ← adiciona isso
+    startCurrentY = currentY;   // ← adiciona isso
+});
+
+viewer.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const deltaX = e.touches[0].clientX - startX;
+    const deltaY = e.touches[0].clientY - startY;
+
+    currentX = startCurrentX + Math.round(-deltaX / sensX);
+    currentX = (currentX % framesX + framesX) % framesX;
+
+    currentY = startCurrentY + Math.round(-deltaY / sensY);
+    currentY = (currentY % framesY + framesY) % framesY;
+
+    showFrame();
+});
+
+        // Download da versão alta
+        downloadBtn.onclick = () => {
+            const link = document.createElement('a');
+            link.href = `imagens alta/pack_${String(currentX + 1).padStart(2, '0')}_${String(currentY + 1).padStart(2, '0')}_alta.png`;
+            link.download = `Lacbi5_pack_${String(currentX + 1).padStart(2, '0')}_${String(currentY + 1).padStart(2, '0')}_alta.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+    </script>
+</body>
+</html>
